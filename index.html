@@ -6,6 +6,11 @@
 <title>Cutsheet</title>
 <meta name="claude:search" content="A four-step designer for pin-back button and cookie topper print sheets. Pick a press size, place artwork and text inside the cut line, queue several designs with quantities, then download a true-size PDF or PNG sheet to print and cut. Works like a button maker template editor or printable badge sheet generator, with curved text, gradients and CSV mail merge.">
 <meta name="theme-color" content="#e5e8e7">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Cutsheet">
+<meta name="application-name" content="Cutsheet">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,800;1,400;1,700&family=Baloo+2:wght@500;800&family=Fredoka:wght@400;700&family=Lilita+One&family=Titan+One&family=Anton&family=Bebas+Neue&family=Oswald:wght@400;700&family=Archivo+Black&family=Bungee&family=Bangers&family=Luckiest+Guy&family=Chewy&family=Righteous&family=Shrikhand&family=Monoton&family=Bungee+Shade&family=Press+Start+2P&family=Rye&family=Creepster&family=Pacifico&family=Lobster&family=Great+Vibes&family=Dancing+Script:wght@400;700&family=Satisfy&family=Yellowtail&family=Kaushan+Script&family=Permanent+Marker&family=Caveat:wght@400;700&family=Amatic+SC:wght@400;700&family=Shadows+Into+Light&family=Patrick+Hand&family=Abril+Fatface&family=Playfair+Display:ital,wght@0,400;0,800;1,400;1,800&family=Cinzel:wght@400;800&family=Roboto+Slab:wght@400;700&family=Alfa+Slab+One&family=Black+Ops+One&family=Allerta+Stencil&family=Special+Elite&display=swap">
@@ -1340,7 +1345,11 @@ $('layItems').addEventListener('change',e=>{if(e.target.dataset.a!=='qty')return
 ['margin','gap'].forEach(k=>$(k).addEventListener('change',e=>{const v=+e.target.value;if(v>=0){S.layout[k]=v;persist();renderLayout()}}));
 ['stagger','ruler','marks','cutAll'].forEach(k=>$(k).onchange=e=>{S.layout[k]=e.target.checked;persist();renderLayout()});
 $('fillPage').onclick=()=>{const n0=layout().count;if(fillSheet()===false){toast('A design is bigger than the printable area');renderLayout();return}const n=layout().count-n0;persist();renderLayout();updQueueBadge();toast(n?`Added ${n} more to fill the sheet`:'No more will fit on this sheet')};
-$('layAdd').onclick=()=>{S.editing=null;S.d=clone(S.d);S.d.row=null;go(2);toast('Change the design, then add it to the queue')};
+/* a clean design in the same size; press settings (bleed, cut line) carry over */
+function freshDesign(){const prev=S.d;S.editing=null;S.d=newDesign(prev.tpl);S.d.bleed=clone(prev.bleed);S.d.cut=clone(prev.cut);
+ S.csv=null;S.row=0;S.sel=-1;S.fin=false;if(S.wand)setWand(false);H.u=[];H.r=[];go(2);$('pImg').open=true;scrollTo(0,0);persist();
+ toast(`New blank ${tplById(S.d.tpl).name}. Your queue is still there.`)}
+$('layAdd').onclick=freshDesign;
 
 /* ---------- PDF writer (no library) ---------- */
 function makePDF(pages,imgs){
@@ -1412,7 +1421,7 @@ $('dlPng').onclick=async()=>{const lay=layout();if(!lay.pages.length){toast('Not
    const b=await new Promise(r=>c.toBlob(r,'image/png'));files.push({name:`${fileBase()}-sheet-${i+1}.png`,blob:b,data:new Uint8Array(await b.arrayBuffer())});c.width=c.height=1}
   busy(false);if(files.length===1)await saveFile(files[0].name,files[0].blob);else await saveFile(fileBase()+'-sheets.zip',zip(files))}
  catch(e){busy(false);toast('Could not render the sheets')}};
-$('dlNew').onclick=()=>{S.editing=null;S.d=newDesign(S.d.tpl);S.sel=-1;H.u=[];H.r=[];go(2);toast('Fresh design. Your queue is still there.')};
+$('dlNew').onclick=freshDesign;
 async function helpPDF(paper){
  const [W,H]=PAPER[paper],m=0.35,gap=0.18,list=TPL.filter(t=>!isCookie(t)).sort((x,y)=>y.cut-x.cut),pages=[];let K=null,x=0,y=0,rh=0;
  const newPage=()=>{K=pdfOps(H);pages.push(K);x=m;y=m+0.3;rh=0;K.text(m,m+0.12,11,'Button size finder - solid line is the cut, dashed line is the finished face');};
